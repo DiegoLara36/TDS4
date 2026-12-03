@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dinámica de Hospital · Simulador PySD &amp; MySQL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- ================================================================
+             BARRA LATERAL IZQUIERDA (SIDEBAR FIJO)
+             ================================================================ -->
+        <aside class="sidebar" aria-label="Navegación principal">
+            <div class="brand-box">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-title">Dinámica de Hospital</div>
+                    <div class="brand-subtitle">Simulador PySD · MINSA Perú</div>
+                </div>
+            </div>
+
+            <div class="nav-section-label">Módulos del Sistema</div>
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-btn active" data-target="sec-modelo">
+                    <span class="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                    </span>
+                    <span class="nav-label">Modelo</span>
+                    <span class="nav-step-badge">01</span>
+                </button>
+
+                <button type="button" class="nav-btn" data-target="sec-variables">
+                    <span class="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    </span>
+                    <span class="nav-label">Variables</span>
+                    <span class="nav-step-badge">02</span>
+                </button>
+
+                <button type="button" class="nav-btn" data-target="sec-forrester">
+                    <span class="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="8" height="10" rx="1"></rect><rect x="14" y="7" width="8" height="10" rx="1"></rect><path d="M10 12h4"></path></svg>
+                    </span>
+                    <span class="nav-label">Diagrama de Forrester</span>
+                    <span class="nav-step-badge">03</span>
+                </button>
+
+                <button type="button" class="nav-btn" data-target="sec-causal">
+                    <span class="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>
+                    </span>
+                    <span class="nav-label">Diagrama Causal</span>
+                    <span class="nav-step-badge">04</span>
+                </button>
+
+                <button type="button" class="nav-btn" data-target="sec-graficos">
+                    <span class="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    </span>
+                    <span class="nav-label">Gráficos</span>
+                    <span class="nav-step-badge">05</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-pill" id="sidebar-db-status">
+                    <span class="status-dot {{ 'online' if config_perillas.estado_bd.conectado else 'offline' }}" id="db-status-dot"></span>
+                    <div class="status-text">
+                        <strong style="color:#f8fafc;display:block;font-size:0.77rem;" id="db-status-title">
+                            {{ 'MySQL Conectado' if config_perillas.estado_bd.conectado else 'Modo Autónomo PySD' }}
+                        </strong>
+                        <span id="db-status-sub">
+                            BD: {{ config_perillas.estado_bd.base_datos }} ({{ config_perillas.estado_bd.total_simulaciones }} guardadas)
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================================================================
+             ÁREA PRINCIPAL
+             ================================================================ -->
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-titles">
+                    <h1>Dinámica de Hospital</h1>
+                    <p>Modelado de congestión ambulatoria, triaje de emergencia y brechas de recursos humanos asistenciales (Categoría I-4 / II-1)</p>
+                </div>
+                <div class="topbar-badges">
+                    <span class="chip chip-cyan" id="badge-origen-parametros">
+                        Fuente Parámetros: {{ config_perillas.fuente_parametros }}
+                    </span>
+                    <span class="chip chip-emerald">
+                        Horizonte: {{ config_perillas.control_temporal.tiempo_inicial | int }}–{{ config_perillas.control_temporal.tiempo_final | int }} días (Δt = {{ config_perillas.control_temporal.paso_tiempo | int }} d)
+                    </span>
+                </div>
+            </header>
+
+            <main class="content-wrapper">
+                <!-- ========================================================
+                     SECCIÓN 1: MODELO Y MARCO NORMATIVO
+                     ======================================================== -->
+                <section id="sec-modelo" class="section-view active">
+                    <div class="section-header">
+                        <div>
+                            <div class="section-kicker">Sección 01 · Contextualización Sistémica</div>
+                            <h2 class="section-title">Caso de Estudio: Atención Ambulatoria y Triaje Hospitalario</h2>
+                            <p class="section-desc">
+                                Análisis mediante Dinámica de Sistemas de la saturación de colas de espera y la respuesta institucional de contratación asistencial en establecimientos públicos de salud en el Perú.
+                            </p>
+                        </div>
+                        <button type="button" class="btn btn-primary" data-jump="sec-graficos">
+                            Ir al Simulador Interactivo →
+                        </button>
+                    </div>
+
+                    <div class="modelo-hero-grid">
+                        <div class="card context-prose">
+                            <div class="card-header-row">
+                                <h3 class="card-title">Contexto Operativo en Establecimientos Categoría I-4 y II-1 (Perú)</h3>
+                                <span class="chip chip-cyan">IPRESS Públicas · MINSA</span>
+                            </div>
+                            <p>
+                                Los establecimientos de salud del primer nivel con internamiento (<strong>Categoría I-4</strong>) y hospitales de atención general de segundo nivel (<strong>Categoría II-1</strong>) constituyen el núcleo de contención de la demanda asistencial primaria y de urgencias en el Sistema Nacional de Salud del Perú. Al inicio del turno matutino (07:30 a. m.), los servicios de consulta externa y triaje de emergencia suelen enfrentar una cola preexistente de pacientes acumulados desde la madrugada frente a una dotación operativa limitada de consultorios y equipos médicos activos.
+                            </p>
+                            <p>
+                                Este modelo en <strong>Vensim / PySD</strong> captura la interacción dinámica entre dos subsistemas acoplados: por un lado, el <strong>flujo físico de pacientes</strong> gobernado por una demanda estocástica sensible a la congestión (fenómeno de desistimiento o <em>balking</em> cuando la fila visible supera los 7 pacientes); y por otro, la <strong>gestión institucional de brechas de recursos humanos</strong>, donde la incorporación de médicos mediante convocatorias CAS (D.L. N° 1057) o programación de Servicios Complementarios en Salud (D.L. N° 1154) sufre un retardo administrativo estructural cercano a los 20 días calendario.
+                            </p>
+                            <p>
+                                Debido a esta asimetría temporal entre la rapidez con que se acumula la demanda diaria y la lentitud burocrática para ajustar la capacidad instalada, el hospital experimenta picos transitorios severos en el tiempo de espera antes de alcanzar un régimen de equilibrio operativo.
+                            </p>
+
+                            <div class="context-highlights">
+                                <div class="highlight-item">
+                                    <div class="hl-label">Cola Inicial Matutina</div>
+                                    <div class="hl-value">12 pacientes</div>
+                                    <div class="hl-note">Carga típica previa a apertura de turno (07:30 a. m.)</div>
+                                </div>
+                                <div class="highlight-item">
+                                    <div class="hl-label">Capacidad Instalada Base</div>
+                                    <div class="hl-value">2 módulos</div>
+                                    <div class="hl-note">Consultorios / equipos de triaje activos en nivel II-1</div>
+                                </div>
+                                <div class="highlight-item">
+                                    <div class="hl-label">Umbral de Desistimiento</div>
+                                    <div class="hl-value">&gt; 7 pacientes</div>
+                                    <div class="hl-note">Efecto balking: llegada mínima cae de 12 a 4 pac./día</div>
+                                </div>
+                                <div class="highlight-item">
+                                    <div class="hl-label">Retardo de Contratación</div>
+                                    <div class="hl-value">20 días</div>
+                                    <div class="hl-note">Proceso CAS / habilitación de horas complementarias</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header-row">
+                                <h3 class="card-title">Dinámica de Congestión y Gestión de Brechas</h3>
+                            </div>
+                            <ul class="problematica-list">
+                                <li class="info">
+                                    <strong>1. Cuello de Botella en Consulta Externa y Triaje</strong>
+                                    La tasa efectiva de alta está acotada por <code>min(Tasa máxima de finalización, Capacidad de servicio)</code>. Aunque existan pacientes listos para evaluación, el techo físico del personal activo restringe la evacuación de la sala de espera.
+                                </li>
+                                <li class="warn">
+                                    <strong>2. Deserción por Tiempo de Espera (ENSUSALUD)</strong>
+                                    Cuando el usuario percibe saturación en admisión y triaje, una fracción desiste de la atención pública y migra hacia boticas o consulta privada, reduciendo artificialmente la demanda registrada sin resolver la morbilidad real.
+                                </li>
+                                <li>
+                                    <strong>3. Inercia Administrativa en Recursos Humanos</strong>
+                                    El ajuste de personal responde al <em>Déficit de capacidad</em> dividido entre el <em>Tiempo para ajustar la fuerza laboral</em>. Reducir este plazo administrativo mediante bolsas de horas complementarias amortigua drásticamente la congestión hospitalaria.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header-row">
+                            <h3 class="card-title">Fuentes Bibliográficas y Normativas Consolidadas</h3>
+                            <span class="chip chip-emerald">Marco Regulatorio Peruano · 5 Fuentes Oficiales</span>
+                        </div>
+                        <div class="references-list">
+                            <div class="ref-card">
+                                <div class="ref-number">01</div>
+                                <div class="ref-body">
+                                    <strong>Ministerio de Salud del Perú (MINSA). (2011).</strong>
+                                    <em>Resolución Ministerial N° 546-2011/MINSA: Norma Técnica de Salud N° 021-MINSA/DGSP-V.03 "Categorías de Establecimientos del Sector Salud".</em> Lima, Perú.
+                                    <div><span class="ref-tag">Capacidad Instalada · Categorías I-4 y II-1</span></div>
+                                </div>
+                            </div>
+
+                            <div class="ref-card">
+                                <div class="ref-number">02</div>
+                                <div class="ref-body">
+                                    <strong>Ministerio de Salud del Perú (MINSA) - DIGEP. (2020).</strong>
+                                    <em>Metodología para la Estimación de Brechas de Recursos Humanos en Salud en los Servicios Asistenciales del Segundo y Tercer Nivel de Atención.</em> Dirección General de Personal de la Salud.
+                                    <div><span class="ref-tag">Capacidad Deseada · Déficit de Atención</span></div>
+                                </div>
+                            </div>
+
+                            <div class="ref-card">
+                                <div class="ref-number">03</div>
+                                <div class="ref-body">
+                                    <strong>Superintendencia Nacional de Salud (SUSALUD). (2016–2023).</strong>
+                                    <em>Encuesta Nacional de Satisfacción de Usuarios en Salud (ENSUSALUD) e Indicadores de Tiempos de Espera en IPRESS Públicas.</em> Lima, Perú.
+                                    <div><span class="ref-tag">KPI Tiempo de Espera · Deserción / Balking</span></div>
+                                </div>
+                            </div>
+
+                            <div class="ref-card">
+                                <div class="ref-number">04</div>
+                                <div class="ref-body">
+                                    <strong>Poder Ejecutivo del Perú. (2013).</strong>
+                                    <em>Decreto Legislativo N° 1154: Decreto Legislativo que autoriza los Servicios Complementarios en Salud para reducir la brecha de atención en establecimientos públicos.</em> Diario Oficial El Peruano.
+                                    <div><span class="ref-tag">Ampliación de Turnos · Tasa de Contratación</span></div>
+                                </div>
+                            </div>
+
+                            <div class="ref-card">
+                                <div class="ref-number">05</div>
+                                <div class="ref-body">
+                                    <strong>Autoridad Nacional del Servicio Civil (SERVIR). (2021).</strong>
+                                    <em>Guía Operativa para la Gestión de Recursos Humanos y Plazos de Contratación bajo el Régimen CAS (D.L. N° 1057).</em> Lima, Perú.
+                                    <div><span class="ref-tag">Retardo Administrativo · Ajuste de Fuerza Laboral</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================
+                     SECCIÓN 2: VARIABLES DEL MODELO
+                     ======================================================== -->
+                <section id="sec-variables" class="section-view">
+                    <div class="section-header">
+                        <div>
+                            <div class="section-kicker">Sección 02 · Diccionario Técnico y Normativo</div>
+                            <h2 class="section-title">Variables del Modelo Hidrodinámico (`Hospitalatencion.py`)</h2>
+                            <p class="section-desc">
+                                Especificación completa de las 14 variables traducidas con PySD: ecuaciones exactas, valores iniciales, unidades operativas y sustento normativo del sector salud peruano.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="filter-toolbar">
+                        <div class="filter-pills" role="tablist" aria-label="Filtrar categoría de variables">
+                            <button type="button" class="filter-pill active" data-var-filter="all">Todas (14)</button>
+                            <button type="button" class="filter-pill" data-var-filter="stock">Niveles / Stocks (2)</button>
+                            <button type="button" class="filter-pill" data-var-filter="flow">Flujos / Flows (4)</button>
+                            <button type="button" class="filter-pill" data-var-filter="aux">Auxiliares y Parámetros (8)</button>
+                        </div>
+                        <div class="search-input-wrap">
+                            <input type="search" id="input-buscar-variable" class="search-input" placeholder="Buscar variable, ecuación o norma..." />
+                        </div>
+                    </div>
+
+                    <!-- A. VARIABLES DE NIVEL -->
+                    <div class="var-category-block" data-category-section="stock">
+                        <div class="var-category-header">
+                            <span class="var-badge stock">Categoría A</span>
+                            <h3>Variables de Nivel (Stocks)</h3>
+                        </div>
+                        <div class="var-grid">
+                            <article class="var-card stock" data-var-cat="stock">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Acumulación de pacientes</div>
+                                        <div class="var-pyname">PySD: acumulacion_de_pacientes()</div>
+                                    </div>
+                                    <span class="var-badge stock">Nivel · Stock</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación / Valor Inicial</span>
+                                    INTEG(Tasa de llegada de pacientes - Tasa de finalizacion de atencion), Inicial = 12 pacientes
+                                </div>
+                                <p class="var-desc">
+                                    Representa la cola activa de pacientes en espera de ser atendidos en un servicio de consulta externa o triaje de emergencia en un instante dado. El valor inicial de 12 pacientes refleja la carga acumulada típica al inicio del turno matutino (07:30 a. m.) en un establecimiento de salud de primer o segundo nivel (Categoría I-4 o II-1) antes de la apertura de consultorios.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Norma Técnica de Salud N° 021-MINSA/DGSP-V.03 (Categorías de Establecimientos del Sector Salud).
+                                </div>
+                            </article>
+
+                            <article class="var-card stock" data-var-cat="stock">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Capacidad de servicio</div>
+                                        <div class="var-pyname">PySD: capacidad_de_servicio()</div>
+                                    </div>
+                                    <span class="var-badge stock">Nivel · Stock</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación / Valor Inicial</span>
+                                    INTEG(Tasa de contratacion - Tasa de Salida), Inicial = 2 módulos/equipos de atención (o capacidad equivalente en pacientes/día)
+                                </div>
+                                <p class="var-desc">
+                                    Indica la capacidad instalada operativa actual del establecimiento (medida en número de consultorios activos, médicos de guardia o módulos de triaje disponibles por turno). Inicia en 2 unidades operativas básicas, estándar para un servicio de atención ambulatoria o tópico de urgencias de nivel II-1 en turno regular.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Resolución Ministerial N° 546-2011/MINSA (Guía Técnica para la Categorización de Establecimientos del Sector Salud).
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <!-- B. VARIABLES DE FLUJO -->
+                    <div class="var-category-block" data-category-section="flow">
+                        <div class="var-category-header">
+                            <span class="var-badge flow">Categoría B</span>
+                            <h3>Variables de Flujo (Flows)</h3>
+                        </div>
+                        <div class="var-grid">
+                            <article class="var-card flow" data-var-cat="flow">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tasa de llegada de pacientes</div>
+                                        <div class="var-pyname">PySD: tasa_de_llegada_de_pacientes()</div>
+                                    </div>
+                                    <span class="var-badge flow">Flujo de Entrada</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación / Unidad</span>
+                                    Llegada Random (pacientes/día o pacientes/hora según unidad de tiempo base)
+                                </div>
+                                <p class="var-desc">
+                                    Flujo de entrada que registra la demanda efectiva de usuarios que ingresan al establecimiento solicitando atención médica y pasan a formar parte de la cola de espera.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Oficina General de Tecnologías de la Información (OGTI - MINSA), Boletín Estadístico de Atenciones en Consulta Externa y Emergencia.
+                                </div>
+                            </article>
+
+                            <article class="var-card flow" data-var-cat="flow">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tasa de finalización de atención</div>
+                                        <div class="var-pyname">PySD: tasa_de_finalizacion_de_atencion()</div>
+                                    </div>
+                                    <span class="var-badge flow">Flujo de Salida</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación</span>
+                                    min(Tasa maxima de finalizacion, Capacidad de servicio)
+                                </div>
+                                <p class="var-desc">
+                                    Flujo de salida que representa el número real de pacientes atendidos y dados de alta del servicio por unidad de tiempo. Está restringido por el mínimo entre la demanda física disponible para atender (<em>Tasa maxima de finalizacion</em>) y el límite operativo del personal e infraestructura (<em>Capacidad de servicio</em>).
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Directiva Administrativa N° 286-MINSA/2020/DIGTEL (Gestión de la Atención Ambulatoria y Rendimiento Hora-Médico).
+                                </div>
+                            </article>
+
+                            <article class="var-card flow" data-var-cat="flow">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tasa de contratación</div>
+                                        <div class="var-pyname">PySD: tasa_de_contratacion()</div>
+                                    </div>
+                                    <span class="var-badge flow">Flujo de Entrada RR.HH.</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación</span>
+                                    Deficit de capacidad / Tiempo para ajutsar la fuerza laboral
+                                </div>
+                                <p class="var-desc">
+                                    Flujo de incremento de la capacidad operativa mediante la incorporación de personal asistencial (contratos CAS, terceros/locadores o programación de horas complementarias en salud) para cubrir la brecha de demanda insatisfecha.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Decreto Legislativo N° 1154 (Autoriza los Servicios Complementarios en Salud para el personal del MINSA) y Ley N° 1057 (Régimen CAS).
+                                </div>
+                            </article>
+
+                            <article class="var-card flow" data-var-cat="flow">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tasa de Salida</div>
+                                        <div class="var-pyname">PySD: tasa_de_salida()</div>
+                                    </div>
+                                    <span class="var-badge flow">Flujo de Salida RR.HH.</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación</span>
+                                    IF THEN ELSE(Deficit de capacidad &lt; 0, -Deficit de capacidad / Tiempo para ajutsar la fuerza laboral, 0)
+                                </div>
+                                <p class="var-desc">
+                                    Flujo de reducción o desactivación de capacidad operativa (no renovación de contratos temporales, reducción de turnos complementarios o reasignación de personal a otras áreas) cuando la capacidad instalada supera la demanda requerida (<em>Deficit &lt; 0</em>).
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Directiva Administrativa para la Programación de Turnos y Guardias Hospitalarias – Dirección General de Personal de la Salud (DIGEP - MINSA).
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <!-- C. VARIABLES AUXILIARES Y PARÁMETROS -->
+                    <div class="var-category-block" data-category-section="aux">
+                        <div class="var-category-header">
+                            <span class="var-badge aux">Categoría C</span>
+                            <h3>Variables Auxiliares y Parámetros de Decisión</h3>
+                        </div>
+                        <div class="var-grid">
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Llegada Random</div>
+                                        <div class="var-pyname">PySD: llegada_random()</div>
+                                    </div>
+                                    <span class="var-badge aux">Auxiliar Estocástica</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación</span>
+                                    IF THEN ELSE(Acumulacion de pacientes &gt; 7, RANDOM UNIFORM(4, 29, 3), RANDOM UNIFORM(12, 29, 4))
+                                </div>
+                                <p class="var-desc">
+                                    Simula la variabilidad estocástica de la afluencia de pacientes e incorpora un efecto de desistimiento por congestión (<em>balking</em>): cuando la cola supera los 7 pacientes visibles en sala de espera, el rango mínimo de llegada cae de 12 a 4 pacientes/unidad de tiempo, reflejando que parte de los usuarios optan por acudir a otro centro de salud o farmacia local al percibir saturación.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Superintendencia Nacional de Salud (SUSALUD), Encuesta Nacional de Satisfacción de Usuarios en Salud (ENSUSALUD) – Indicadores de deserción por tiempo de espera.
+                                </div>
+                            </article>
+
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tiempo mínimo de atención</div>
+                                        <div class="var-pyname">PySD: tiempo_minimo_de_atencion() · Rango [0.02, 0.5]</div>
+                                    </div>
+                                    <span class="var-badge aux">Parámetro · Perilla 3</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Valor / Ecuación</span>
+                                    0.33 (≈ 1/3 días, equivalente a 8 h por turno completo, o 20 min en escala horaria: 1/3 h = 20 min)
+                                </div>
+                                <p class="var-desc">
+                                    Tiempo estándar mínimo requerido por protocolo clínico para realizar la anamnesis, examen físico, diagnóstico y prescripción de un paciente. En la normativa del MINSA, el rendimiento estándar en consulta externa es de 3 a 4 pacientes por hora (15 a 20 minutos por consulta).
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Resolución Ministerial N° 546-2011/MINSA y Manual de Indicadores Hospitalarios del MINSA (Rendimiento Hora-Médico: 3 a 4 atenciones/hora).
+                                </div>
+                            </article>
+
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tasa máxima de finalización</div>
+                                        <div class="var-pyname">PySD: tasa_maxima_de_finalizacion()</div>
+                                    </div>
+                                    <span class="var-badge aux">Auxiliar</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación</span>
+                                    Acumulacion de pacientes / Tiempo minimo de atencion
+                                </div>
+                                <p class="var-desc">
+                                    Representa el límite físico superior de pacientes que podrían ser evacuados de la cola si se contara con capacidad ilimitada, determinado únicamente por el volumen de pacientes presentes y el tiempo mínimo que toma cada consulta médica.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Guía Técnica para la Evaluación de la Calidad de Atención en Consulta Externa – Dirección General de Intervenciones Estratégicas en Salud Pública (DGIESP - MINSA).
+                                </div>
+                            </article>
+
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tiempo de espera</div>
+                                        <div class="var-pyname">PySD: tiempo_de_espera()</div>
+                                    </div>
+                                    <span class="var-badge aux">KPI Asistencial</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación (Ley de Little W = L / λ)</span>
+                                    (Acumulacion de pacientes / Tasa de finalizacion de atencion) * 24
+                                </div>
+                                <p class="var-desc">
+                                    Indicador de desempeño (KPI) que estima el tiempo promedio (expresado en horas al multiplicar la fracción de día por 24) que un paciente permanece en la fila desde su admisión hasta el inicio de su atención médica, aplicando la Ley de Little (<em>W = L / λ</em>).
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> SUSALUD – Sistema de Gestión de la Calidad en Salud (Indicadores de Oportunidad de Atención y Tiempo de Espera en Consulta Externa/Emergencia).
+                                </div>
+                            </article>
+
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tiempo objetivo de atención</div>
+                                        <div class="var-pyname">PySD: tiempo_objetivo_de_atencion() · Rango [0.5, 2.0]</div>
+                                    </div>
+                                    <span class="var-badge aux">Parámetro · Perilla 1</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Valor / Ecuación</span>
+                                    1.5 días (horizonte de citas diferidas 36 h, o 1.5 horas = 90 minutos en unidad base horaria)
+                                </div>
+                                <p class="var-desc">
+                                    Meta institucional o estándar de calidad establecido por la jefatura del servicio para el tiempo máximo tolerable de espera antes de considerar el servicio en estado de congestión crítica. En establecimientos del MINSA, el umbral de tolerancia en espera ambulatoria sin cita previa oscila entre 60 y 90 minutos.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> MINSA – Plan Nacional de Gestión de la Calidad en Salud (Estándares de acreditación de establecimientos de salud).
+                                </div>
+                            </article>
+
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Capacidad deseada de atención</div>
+                                        <div class="var-pyname">PySD: capacidad_deseada_de_atencion()</div>
+                                    </div>
+                                    <span class="var-badge aux">Auxiliar</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación</span>
+                                    Acumulacion de pacientes / Tiempo objetivo de atencion
+                                </div>
+                                <p class="var-desc">
+                                    Nivel de capacidad operativa (médicos/módulos) que el establecimiento necesitaría tener activo en ese momento para evacuar la cola actual cumpliendo exactamente con el <em>Tiempo objetivo de atención</em>.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Metodología para la Estimación de Brechas de Recursos Humanos en Salud – Dirección General de Personal de la Salud (DIGEP - MINSA).
+                                </div>
+                            </article>
+
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Déficit de atención (Déficit de capacidad)</div>
+                                        <div class="var-pyname">PySD: deficit_de_capacidad()</div>
+                                    </div>
+                                    <span class="var-badge aux">Brecha Operativa</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Ecuación</span>
+                                    Capacidad deseada de atencion - Capacidad de servicio
+                                </div>
+                                <p class="var-desc">
+                                    Brecha neta de recursos humanos y capacidad instalada. Un valor positivo indica déficit de personal (sobrecarga asistencial); un valor negativo indica capacidad ociosa instalada.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> MINSA / DIGEP – Diagnóstico de Brechas de Recursos Humanos del Sector Salud en el Perú.
+                                </div>
+                            </article>
+
+                            <article class="var-card aux" data-var-cat="aux">
+                                <div class="var-card-top">
+                                    <div>
+                                        <div class="var-name">Tiempo para ajustar la fuerza laboral</div>
+                                        <div class="var-pyname">PySD: tiempo_para_ajutsar_la_fuerza_laboral() · Rango [2.0, 40.0]</div>
+                                    </div>
+                                    <span class="var-badge aux">Parámetro · Perilla 2</span>
+                                </div>
+                                <div class="var-equation">
+                                    <span class="eq-label">Valor / Ecuación</span>
+                                    20 días
+                                </div>
+                                <p class="var-desc">
+                                    Retraso administrativo y logístico (<em>delay</em>) que transcurre desde que se detecta el déficit de atención hasta que el nuevo personal médico es convocado, contratado, inducido e incorporado efectivamente al turno. En el sector público peruano, un proceso de convocatoria CAS o habilitación presupuestal de horas complementarias toma entre 15 y 30 días calendario.
+                                </p>
+                                <div class="var-source">
+                                    <strong>Fuente:</strong> Autoridad Nacional del Servicio Civil (SERVIR) – Directiva que regula el Proceso de Selección bajo el Régimen Especial de Contratación Administrativa de Servicios (Decreto Legislativo N° 1057).
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================
+                     SECCIÓN 3: DIAGRAMA DE FORRESTER
+                     ======================================================== -->
+                <section id="sec-forrester" class="section-view">
+                    <div class="section-header">
+                        <div>
+                            <div class="section-kicker">Sección 03 · Estructura Hidrodinámica de Niveles y Flujos</div>
+                            <h2 class="section-title">Diagrama de Forrester (Vensim Stock &amp; Flow)</h2>
+                            <p class="section-desc">
+                                Representación formal de tanques (niveles), válvulas (flujos), nubes de frontera y convertidores auxiliares que gobiernan las ecuaciones diferenciales del hospital.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="diagram-layout">
+                        <div class="card diagram-viewer-card">
+                            <div class="diagram-toolbar">
+                                <span class="chip chip-cyan">Archivo: /static/Forrester.png</span>
+                                <div class="zoom-controls">
+                                    <button type="button" class="btn-tool" data-zoom-target="img-forrester" data-zoom-action="out">− Zoom</button>
+                                    <button type="button" class="btn-tool" data-zoom-target="img-forrester" data-zoom-action="reset">100%</button>
+                                    <button type="button" class="btn-tool" data-zoom-target="img-forrester" data-zoom-action="in">+ Zoom</button>
+                                    <button type="button" class="btn-tool" data-contrast-target="viewport-forrester">Modo Oscuro/Claro</button>
+                                    <button type="button" class="btn-tool" data-modal-img="{{ url_for('static', filename='Forrester.png') }}" data-modal-title="Diagrama de Forrester — Estructura Completa">Ampliar ⤢</button>
+                                </div>
+                            </div>
+                            <div class="diagram-viewport" id="viewport-forrester">
+                                <img id="img-forrester" src="{{ url_for('static', filename='Forrester.png') }}" alt="Diagrama de Forrester del Hospital" data-scale="1" />
+                            </div>
+                        </div>
+
+                        <div class="card context-prose">
+                            <div class="card-header-row">
+                                <h3 class="card-title">Arquitectura Hidrodinámica del Sistema</h3>
+                            </div>
+                            <p>
+                                El diagrama de Forrester organiza la dinámica hospitalaria en <strong>dos tuberías hidrodinámicas paralelas e interconectadas</strong> mediante enlaces de información (flechas azules):
+                            </p>
+
+                            <div class="loop-card b1">
+                                <div class="loop-title">
+                                    <span>1. Subsistema Superior: Cola Asistencial de Pacientes</span>
+                                    <span class="var-badge stock">Stock 1</span>
+                                </div>
+                                <p style="font-size:0.86rem;margin-bottom:0;">
+                                    El rectángulo central <strong>Acumulación de pacientes</strong> actúa como acumulador de estado (<em>inicial = 12</em>). Se alimenta por la válvula izquierda <strong>Tasa de llegada de pacientes</strong> (modulada desde la nube exterior por <em>Llegada Random</em> y retroalimentada por el tamaño de la propia cola) y se drena por la válvula derecha <strong>Tasa de finalización de atención</strong>. Esta válvula de salida recibe dos restricciones simultáneas: el potencial físico de evacuación (<em>Tasa máxima de finalización</em>, calculada con el <em>Tiempo mínimo de atención</em>) y el techo real impuesto desde abajo por la <strong>Capacidad de servicio</strong>. De la relación entre el nivel acumulado y la válvula de salida emerge el indicador <strong>Tiempo de espera</strong>.
+                                </p>
+                            </div>
+
+                            <div class="loop-card r-aux">
+                                <div class="loop-title">
+                                    <span>2. Subsistema Inferior: Capacidad Operativa y RR.HH.</span>
+                                    <span class="var-badge flow">Stock 2</span>
+                                </div>
+                                <p style="font-size:0.86rem;margin-bottom:0;">
+                                    El segundo tanque, <strong>Capacidad de servicio</strong> (<em>inicial = 2 módulos</em>), acumula la dotación asistencial efectiva. Su incremento está regulado por la válvula de entrada <strong>Tasa de contratación</strong> y su desactivación por la válvula derecha <strong>Tasa de Salida</strong>. Ambas válvulas están gobernadas por dos elementos clave: la señal de error <strong>Déficit de capacidad</strong> (diferencia entre la <em>Capacidad deseada de atención</em> —fijada según el <em>Tiempo objetivo de atención</em>— y la capacidad actual) y el parámetro institucional <strong>Tiempo para ajustar la fuerza laboral</strong>, que actúa como amortiguador temporal de primer orden.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================
+                     SECCIÓN 4: DIAGRAMA CAUSAL
+                     ======================================================== -->
+                <section id="sec-causal" class="section-view">
+                    <div class="section-header">
+                        <div>
+                            <div class="section-kicker">Sección 04 · Topología de Retroalimentación</div>
+                            <h2 class="section-title">Diagrama Causal y Bucles de Control</h2>
+                            <p class="section-desc">
+                                Análisis de relaciones causa-efecto (→), polaridades (+/-) y mecanismos compensadores de contratación de personal y desistimiento por congestión.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="diagram-layout">
+                        <div class="card diagram-viewer-card">
+                            <div class="diagram-toolbar">
+                                <span class="chip chip-amber">Archivo: /static/Causal.png</span>
+                                <div class="zoom-controls">
+                                    <button type="button" class="btn-tool" data-zoom-target="img-causal" data-zoom-action="out">− Zoom</button>
+                                    <button type="button" class="btn-tool" data-zoom-target="img-causal" data-zoom-action="reset">100%</button>
+                                    <button type="button" class="btn-tool" data-zoom-target="img-causal" data-zoom-action="in">+ Zoom</button>
+                                    <button type="button" class="btn-tool" data-contrast-target="viewport-causal">Modo Oscuro/Claro</button>
+                                    <button type="button" class="btn-tool" data-modal-img="{{ url_for('static', filename='Causal.png') }}" data-modal-title="Diagrama Causal — Relaciones y Bucles">Ampliar ⤢</button>
+                                </div>
+                            </div>
+                            <div class="diagram-viewport" id="viewport-causal">
+                                <img id="img-causal" src="{{ url_for('static', filename='Causal.png') }}" alt="Diagrama Causal del Hospital" data-scale="1" />
+                            </div>
+                        </div>
+
+                        <div class="card context-prose">
+                            <div class="card-header-row">
+                                <h3 class="card-title">Interacción de Bucles de Retroalimentación</h3>
+                            </div>
+                            <p>
+                                El comportamiento autorregulado del hospital emerge de la competencia entre bucles compensadores (negativos / de balance, rotulados como <em>R1–R4</em> en el esquema gráfico original por notación de ciclos cerrados) que estabilizan la cola por dos vías muy distintas: la vía institucional (expansión de oferta médica) y la vía conductual del paciente (deserción por saturación).
+                            </p>
+
+                            <div class="loop-card b1">
+                                <div class="loop-title">
+                                    <span>Bucle de Balance de Contratación (B1)</span>
+                                    <span class="chip chip-cyan">Retardo = 20 días</span>
+                                </div>
+                                <div class="causal-chain">
+                                    Acumulación de pacientes → <span class="pol-pos">(+)</span> Capacidad deseada de atención → <span class="pol-pos">(+)</span> Déficit de atención → <span class="pol-pos">(+)</span> Tasa de contratación → <span class="pol-pos">(+)</span> Capacidad de servicio → <span class="pol-pos">(+)</span> Tasa de finalización de atención → <span class="pol-neg">(−)</span> Acumulación de pacientes
+                                </div>
+                                <p style="font-size:0.85rem;margin-bottom:0;">
+                                    Representa la respuesta formal de la dirección hospitalaria: un aumento en la cola eleva la capacidad requerida y abre una brecha positiva de recursos humanos, activando contrataciones CAS o turnos complementarios. Sin embargo, el <strong>retardo administrativo de 20 días</strong> impide una corrección instantánea, provocando sobrepico inicial de espera. A su vez, al crecer la <em>Capacidad de servicio</em>, se reduce el déficit neto (sub-lazo interno de cierre de brecha).
+                                </p>
+                            </div>
+
+                            <div class="loop-card b2">
+                                <div class="loop-title">
+                                    <span>Bucle de Desistimiento por Congestión / Balking (B2)</span>
+                                    <span class="chip chip-amber">Umbral &gt; 7 pac.</span>
+                                </div>
+                                <div class="causal-chain">
+                                    Acumulación de pacientes (&gt; 7) → <span class="pol-neg">(−)</span> Llegada Random → <span class="pol-pos">(+)</span> Tasa de llegada de pacientes → <span class="pol-pos">(+)</span> Acumulación de pacientes
+                                </div>
+                                <p style="font-size:0.85rem;margin-bottom:0;">
+                                    Opera de forma inmediata como válvula de escape no deseada: cuando la sala de espera supera los 7 pacientes, la cota inferior de arribos desciende de 12 a 4 pacientes/día debido al desistimiento de usuarios que perciben demoras excesivas, moderando el crecimiento de la cola a costa de demanda insatisfecha externa.
+                                </p>
+                            </div>
+
+                            <div class="loop-card r-aux">
+                                <div class="loop-title">
+                                    <span>Drenaje Físico y Efecto en Tiempo de Espera</span>
+                                    <span class="chip chip-emerald">Ley de Little</span>
+                                </div>
+                                <p style="font-size:0.85rem;margin-bottom:0;">
+                                    Adicionalmente, una mayor <em>Acumulación de pacientes</em> eleva <span class="pol-pos">(+)</span> la <em>Tasa máxima de finalización</em> (moderada <span class="pol-neg">(−)</span> por el <em>Tiempo mínimo de atención</em>), lo que impulsa <span class="pol-pos">(+)</span> la <em>Tasa de finalización</em> siempre que exista capacidad disponible, reduciendo <span class="pol-neg">(−)</span> tanto la cola como el <em>Tiempo de espera</em> del paciente.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================
+                     SECCIÓN 5: GRÁFICOS (SIMULADOR INTERACTIVO + MYSQL)
+                     ======================================================== -->
+                <section id="sec-graficos" class="section-view">
+                    <div class="section-header">
+                        <div>
+                            <div class="section-kicker">Sección 05 · Laboratorio de Políticas en Vivo (SyntheSim Web)</div>
+                            <h2 class="section-title">Simulador Interactivo y Escenarios MySQL (`tallerpc4`)</h2>
+                            <p class="section-desc">
+                                Ajuste cualquiera de las 3 perillas para recalcular instantáneamente las ecuaciones diferenciales en Python (`modelo.run(params={...})`) y compare o persista escenarios en MySQL.
+                            </p>
+                        </div>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                            <span class="chip chip-cyan" id="badge-modo-simulacion">
+                                Origen actual: {{ simulacion_inicial.origen }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- FILA SUPERIOR: 3 PERILLAS + PERSISTENCIA MYSQL -->
+                    <div class="sim-top-grid">
+                        <!-- Panel de 3 Perillas -->
+                        <div class="card">
+                            <div class="card-header-row">
+                                <h3 class="card-title">Panel de Control · 3 Perillas de Decisión</h3>
+                                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;color:var(--text-secondary);cursor:pointer;" title="Mantiene la misma secuencia pseudoaleatoria al mover las perillas para aislar el efecto puro de cada parámetro">
+                                        <input type="checkbox" id="chk-semilla-fija" checked style="accent-color:var(--accent-cyan);" />
+                                        Semilla reproducible
+                                    </label>
+                                    <button type="button" id="btn-nueva-semilla" class="btn-tool" title="Generar nueva realización estocástica de Llegada Random">
+                                        🎲 Aleatorizar Llegadas
+                                    </button>
+                                    <button type="button" id="btn-reset-perillas" class="btn-tool">
+                                        ↺ Valores Iniciales
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="knobs-grid" id="contenedor-perillas">
+                                <!-- Renderizado e hidratado dinámicamente por dashboard.js -->
+                            </div>
+                        </div>
+
+                        <!-- Panel de Persistencia MySQL (tallerpc4) -->
+                        <div class="card db-panel">
+                            <div>
+                                <div class="card-header-row" style="margin-bottom:8px;">
+                                    <h3 class="card-title">Persistencia en MySQL (`tallerpc4`)</h3>
+                                    <span class="chip {{ 'chip-emerald' if config_perillas.estado_bd.conectado else 'chip-amber' }}" id="chip-sql-panel">
+                                        {{ 'SQL Online' if config_perillas.estado_bd.conectado else 'SQL Offline' }}
+                                    </span>
+                                </div>
+                                <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:12px;">
+                                    Almacene la corrida actual (valores de las 3 perillas y los 91 pasos temporales) en <code>simulaciones</code> y <code>resultados_simulacion</code>, o recargue escenarios previos.
+                                </p>
+
+                                <div class="form-group" style="margin-bottom:12px;">
+                                    <label class="form-label" for="select-simulaciones-bd">Cargar Simulación Guardada</label>
+                                    <select id="select-simulaciones-bd" class="select-control">
+                                        <!-- Poblado dinámicamente -->
+                                    </select>
+                                </div>
+
+                                <div id="estado-vacio-simulaciones" class="empty-db-banner" style="display:none;margin-bottom:12px;">
+                                    Aún no se han guardado simulaciones en <strong>tallerpc4</strong>. Ajuste las perillas y pulse <em>"Guardar Simulación en BD"</em> para registrar su primer escenario.
+                                </div>
+                            </div>
+
+                            <div class="db-actions-row">
+                                <button type="button" id="btn-abrir-guardar" class="btn btn-emerald" style="flex:1;">
+                                    💾 Guardar Simulación en BD
+                                </button>
+                                <button type="button" id="btn-cargar-seleccionada" class="btn btn-primary" title="Cargar simulación seleccionada desde MySQL">
+                                    📂 Cargar
+                                </button>
+                                <button type="button" id="btn-eliminar-seleccionada" class="btn btn-danger-ghost" title="Eliminar simulación seleccionada de MySQL">
+                                    🗑
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BANDA DE INDICADORES EJECUTIVOS (KPIs) -->
+                    <div class="kpi-strip">
+                        <div class="kpi-card">
+                            <div class="kpi-title">Pico de Acumulación en Cola</div>
+                            <div class="kpi-value" id="kpi-cola-max">--</div>
+                            <div class="kpi-sub" id="kpi-cola-sub">Promedio: -- pac. · Final (d90): --</div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-title">Capacidad Operativa Alcanzada</div>
+                            <div class="kpi-value" id="kpi-capacidad-fin">--</div>
+                            <div class="kpi-sub" id="kpi-capacidad-sub">Inicial: 2.00 mód. · Máx: --</div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-title">Tiempo de Espera Promedio</div>
+                            <div class="kpi-value" id="kpi-espera-prom">--</div>
+                            <div class="kpi-sub" id="kpi-espera-sub">Pico máx: -- h · Final: -- h</div>
+                        </div>
+                        <div class="kpi-card rose">
+                            <div class="kpi-title">Días con Congestión (&gt; 7 pac.)</div>
+                            <div class="kpi-value" id="kpi-dias-balking">--</div>
+                            <div class="kpi-sub" id="kpi-deficit-sub">Déficit máx RR.HH.: -- mód.</div>
+                        </div>
+                    </div>
+
+                    <!-- GRÁFICOS PRINCIPALES DE VARIABLES DE NIVEL -->
+                    <div class="charts-stocks-grid">
+                        <div class="card chart-card">
+                            <div class="card-header-row">
+                                <div>
+                                    <h3 class="card-title">Nivel 1 · Acumulación de pacientes</h3>
+                                    <p style="font-size:0.78rem;color:var(--text-secondary);">Evolución de la cola activa en sala de espera vs. umbral de desistimiento (7 pacientes)</p>
+                                </div>
+                                <span class="var-badge stock">Stock · Pacientes</span>
+                            </div>
+                            <div class="chart-canvas-box">
+                                <canvas id="chart-acumulacion"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card chart-card">
+                            <div class="card-header-row">
+                                <div>
+                                    <h3 class="card-title">Nivel 2 · Capacidad de servicio</h3>
+                                    <p style="font-size:0.78rem;color:var(--text-secondary);">Evolución de módulos/equipos asistenciales activos frente a la capacidad deseada</p>
+                                </div>
+                                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--text-secondary);cursor:pointer;">
+                                    <input type="checkbox" id="chk-mostrar-deseada" checked style="accent-color:var(--accent-emerald);" />
+                                    Comparar con deseada
+                                </label>
+                            </div>
+                            <div class="chart-canvas-box">
+                                <canvas id="chart-capacidad"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SELECTOR DINÁMICO DE VARIABLES AUXILIARES Y FLUJOS -->
+                    <div class="card chart-card">
+                        <div class="card-header-row">
+                            <div>
+                                <h3 class="card-title">Explorador Dinámico de Variables Auxiliares y Flujos</h3>
+                                <p style="font-size:0.8rem;color:var(--text-secondary);" id="aux-descripcion-activa">
+                                    Seleccione cualquier variable auxiliar o flujo del modelo para inspeccionar su trayectoria temporal detallada.
+                                </p>
+                            </div>
+                            <div class="aux-stats-row" id="aux-stats-resumen">
+                                <span>Mín: <strong id="aux-stat-min">--</strong></span>
+                                <span>Prom: <strong id="aux-stat-avg">--</strong></span>
+                                <span>Máx: <strong id="aux-stat-max">--</strong></span>
+                                <span>Final: <strong id="aux-stat-end">--</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="aux-selector-bar">
+                            <div style="display:flex;align-items:center;gap:10px;min-width:290px;flex:1;">
+                                <label for="select-auxiliar" class="form-label" style="white-space:nowrap;">Variable a graficar:</label>
+                                <select id="select-auxiliar" class="select-control" style="max-width:360px;">
+                                    <optgroup label="Variables Auxiliares">
+                                        <option value="tiempo_espera" selected>Tiempo de espera (horas)</option>
+                                        <option value="deficit_atencion">Déficit de atención / capacidad (módulos)</option>
+                                        <option value="capacidad_deseada_atencion">Capacidad deseada de atención (módulos)</option>
+                                        <option value="llegada_random">Llegada Random (pacientes/día)</option>
+                                        <option value="tasa_maxima_finalizacion">Tasa máxima de finalización (pacientes/día)</option>
+                                    </optgroup>
+                                    <optgroup label="Variables de Flujo (Flows)">
+                                        <option value="tasa_llegada_pacientes">Tasa de llegada de pacientes (pacientes/día)</option>
+                                        <option value="tasa_finalizacion_atencion">Tasa de finalización de atención (pacientes/día)</option>
+                                        <option value="tasa_contratacion">Tasa de contratación (módulos/día)</option>
+                                        <option value="tasa_salida">Tasa de Salida (módulos/día)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <div class="aux-quick-chips" id="aux-quick-chips">
+                                <button type="button" class="aux-chip active" data-aux-key="tiempo_espera">Tiempo de espera</button>
+                                <button type="button" class="aux-chip" data-aux-key="deficit_atencion">Déficit de atención</button>
+                                <button type="button" class="aux-chip" data-aux-key="capacidad_deseada_atencion">Capacidad deseada</button>
+                                <button type="button" class="aux-chip" data-aux-key="llegada_random">Llegada Random</button>
+                                <button type="button" class="aux-chip" data-aux-key="tasa_finalizacion_atencion">Tasa finalización</button>
+                                <button type="button" class="aux-chip" data-aux-key="tasa_contratacion">Tasa contratación</button>
+                            </div>
+                        </div>
+
+                        <div class="chart-canvas-box tall">
+                            <canvas id="chart-auxiliar"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL: GUARDAR SIMULACIÓN EN MYSQL (tallerpc4)
+         ==================================================================== -->
+    <div class="modal-backdrop" id="modal-guardar-bd" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-guardar">
+        <div class="modal-dialog">
+            <div class="card-header-row">
+                <h3 class="card-title" id="titulo-modal-guardar">Guardar Escenario en MySQL (`tallerpc4`)</h3>
+                <button type="button" class="btn-tool" data-close-modal="modal-guardar-bd">✕</button>
+            </div>
+            <form id="form-guardar-simulacion">
+                <div class="form-group" style="margin-bottom:14px;">
+                    <label class="form-label" for="input-nombre-sim">Nombre de la Simulación *</label>
+                    <input type="text" id="input-nombre-sim" class="text-control" required maxlength="150" placeholder="Ej. Política Contratación Rápida CAS (10 días)" />
+                </div>
+                <div class="form-group" style="margin-bottom:14px;">
+                    <label class="form-label" for="input-desc-sim">Descripción / Notas del Escenario</label>
+                    <textarea id="input-desc-sim" class="text-control" rows="3" placeholder="Ej. Reducción del plazo administrativo con horas complementarias D.L. 1154..."></textarea>
+                </div>
+                <div class="var-equation" id="resumen-parametros-guardar" style="margin-bottom:16px;font-size:0.76rem;">
+                    <!-- Resumen dinámico de las 3 perillas -->
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button type="button" class="btn btn-ghost" data-close-modal="modal-guardar-bd">Cancelar</button>
+                    <button type="submit" class="btn btn-emerald" id="btn-confirmar-guardado">Guardar en `tallerpc4`</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL: VISTA AMPLIADA DE DIAGRAMAS
+         ==================================================================== -->
+    <div class="modal-backdrop" id="modal-diagrama" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-diagrama">
+        <div class="modal-dialog modal-xl">
+            <div class="card-header-row">
+                <h3 class="card-title" id="titulo-modal-diagrama">Vista Ampliada del Diagrama</h3>
+                <button type="button" class="btn-tool" data-close-modal="modal-diagrama">Cerrar ✕</button>
+            </div>
+            <div class="modal-body-img">
+                <img id="img-modal-ampliada" src="" alt="Diagrama ampliado" />
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- DATOS INICIALES EMBEBIDOS DESDE FLASK (SEGUROS Y LISTOS DESDE t=0) -->
+    <script id="initial-app-data" type="application/json">
+        {{ {
+            "configPerillas": config_perillas,
+            "simulacionInicial": simulacion_inicial,
+            "simulacionesGuardadas": simulaciones_guardadas
+        } | tojson }}
+    </script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

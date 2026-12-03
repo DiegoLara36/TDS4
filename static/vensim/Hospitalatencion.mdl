@@ -1,0 +1,179 @@
+{UTF-8}
+Tiempo minimo de atencion=0.33
+	~	 [0.02,0.5]
+	~		|
+
+Acumulacion de pacientes= INTEG (Tasa de llegada de pacientes-Tasa de finalizacion de atencion\
+		,
+		12)
+	~	
+	~		|
+
+Llegada Random=IF THEN ELSE ( Acumulacion de pacientes>7 , RANDOM UNIFORM ( 4 , 29 , \
+		3 ) , RANDOM UNIFORM ( 12 , 29 , 4 )
+	 )
+	~	
+	~		|
+
+Tasa de llegada de pacientes=Llegada Random
+	~	
+	~		|
+
+Capacidad de servicio= INTEG (Tasa de contratacion-Tasa de Salida,
+		2)
+	~	
+	~		|
+
+Capacidad deseada de atencion=Acumulacion de pacientes/Tiempo objetivo de atencion
+	~	
+	~		|
+
+Deficit de capacidad=Capacidad deseada de atencion-Capacidad de servicio
+	~	
+	~		|
+
+Tasa de contratacion=Deficit de capacidad/Tiempo para ajutsar la fuerza laboral
+	~	
+	~		|
+
+Tasa de finalizacion de atencion=min(Tasa maxima de finalizacion,Capacidad de servicio\
+		)
+	~	
+	~		|
+
+Tasa de Salida=IF THEN ELSE ( Deficit de capacidad<0 , -Deficit de capacidad/Tiempo para ajutsar la fuerza laboral\
+		 , 0 )
+	~	
+	~		|
+
+Tasa maxima de finalizacion=Acumulacion de pacientes/Tiempo minimo de atencion
+	~	
+	~		|
+
+Tiempo de espera=(Acumulacion de pacientes/Tasa de finalizacion de atencion)*24
+	~	
+	~		|
+
+Tiempo objetivo de atencion=1.5
+	~	 [0.5,2]
+	~		|
+
+Tiempo para ajutsar la fuerza laboral=20
+	~	 [2,40]
+	~		|
+
+********************************************************
+	.Control
+********************************************************~
+		Simulation Control Parameters
+	|
+
+FINAL TIME  = 90
+	~	Day
+	~	The final time for the simulation.
+	|
+
+INITIAL TIME  = 0
+	~	Day
+	~	The initial time for the simulation.
+	|
+
+SAVEPER  = 
+        TIME STEP
+	~	Day [0,?]
+	~	The frequency with which output is stored.
+	|
+
+TIME STEP  = 1
+	~	Day [0,?]
+	~	The time step for the simulation.
+	|
+
+\\\---/// Sketch information - do not modify anything except names
+V300  Do not put anything below this section - it will be ignored
+*View 1
+$-1--1--1,0,|12||-1--1--1|-1--1--1|-1--1--1|-1--1--1|-1--1--1|96,96,100,2
+10,1,Acumulacion de pacientes,759,239,60,26,3,3,0,0,-1,0,0,0,0,0,0,0,0,0
+12,2,48,466,236,10,8,0,3,0,0,-1,0,0,0,0,0,0,0,0,0
+1,3,5,2,100,0,0,22,0,192,0,-1--1--1,,1|(528,236)|
+1,4,5,1,4,0,0,22,0,192,0,-1--1--1,,1|(646,236)|
+11,5,0,587,236,6,8,34,3,0,0,1,0,0,0,0,0,0,0,0,0
+10,6,Tasa de llegada de pacientes,587,270,59,26,40,3,0,0,-1,0,0,0,0,0,0,0,0,0
+12,7,48,1070,233,10,8,0,3,0,0,-1,0,0,0,0,0,0,0,0,0
+1,8,10,1,100,0,0,22,0,192,0,-1--1--1,,1|(880,233)|
+1,9,10,7,4,0,0,22,0,192,0,-1--1--1,,1|(1007,233)|
+11,10,0,948,233,6,8,34,3,0,0,1,0,0,0,0,0,0,0,0,0
+10,11,Tasa de finalizacion de atencion,948,267,73,26,40,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,12,Time,344,80,29,10,8,2,1,3,-1,0,0,0,128-128-128,0-0-0,|||128-128-128,0,0,0,0,0,0
+10,13,Capacidad de servicio,661,573,52,26,3,3,0,0,-1,0,0,0,0,0,0,0,0,0
+12,14,48,415,568,10,8,0,3,0,0,-1,0,0,0,0,0,0,0,0,0
+1,15,17,14,100,0,0,22,0,192,0,-1--1--1,,1|(468,568)|
+1,16,17,13,4,0,0,22,0,192,0,-1--1--1,,1|(566,568)|
+11,17,0,517,568,6,8,34,3,0,0,1,0,0,0,0,0,0,0,0,0
+10,18,Tasa de contratacion,517,602,48,26,40,3,0,0,-1,0,0,0,0,0,0,0,0,0
+12,19,48,967,572,10,8,0,3,0,0,-1,0,0,0,0,0,0,0,0,0
+1,20,22,13,100,0,0,22,0,192,0,-1--1--1,,1|(771,572)|
+1,21,22,19,4,0,0,22,0,192,0,-1--1--1,,1|(899,572)|
+11,22,0,835,572,6,8,34,3,0,0,1,0,0,0,0,0,0,0,0,0
+10,23,Tasa de Salida,835,606,55,26,40,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,24,Deficit de capacidad,650,477,46,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,25,Capacidad deseada de atencion,496,392,72,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,26,Tiempo objetivo de atencion,355,491,60,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,27,Tiempo de espera,817,361,46,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,28,Tiempo para ajutsar la fuerza laboral,361,679,74,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,29,Tasa maxima de finalizacion,921,116,61,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+10,30,Tiempo minimo de atencion,1090,165,59,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+1,31,1,29,1,0,0,0,0,192,0,-1--1--1,,1|(866,192)|
+1,32,29,11,1,0,0,0,0,192,0,-1--1--1,,1|(963,170)|
+1,33,30,29,1,0,0,0,0,192,0,-1--1--1,,1|(1020,113)|
+1,34,1,27,1,0,0,0,0,192,0,-1--1--1,,1|(784,316)|
+1,35,11,27,1,0,0,0,0,192,0,-1--1--1,,1|(906,332)|
+1,36,13,24,1,0,0,0,0,192,0,-1--1--1,,1|(687,532)|
+1,37,28,18,1,0,0,0,0,192,0,-1--1--1,,1|(403,614)|
+1,38,28,23,1,0,0,0,0,192,0,-1--1--1,,1|(675,697)|
+1,39,24,18,1,0,0,0,0,192,0,-1--1--1,,1|(558,533)|
+1,40,25,24,1,0,0,0,0,192,0,-1--1--1,,1|(616,431)|
+1,41,26,25,1,0,0,0,0,192,0,-1--1--1,,1|(381,408)|
+1,42,24,22,1,0,0,0,0,192,0,-1--1--1,,1|(790,508)|
+1,43,1,25,1,0,0,0,0,192,0,-1--1--1,,1|(653,331)|
+1,44,13,11,1,0,0,0,0,192,0,-1--1--1,,1|(920,448)|
+10,45,Llegada Random,536,116,62,26,8,3,0,0,-1,0,0,0,0,0,0,0,0,0
+1,46,45,6,1,0,0,0,0,192,0,-1--1--1,,1|(538,194)|
+1,47,1,45,1,0,0,0,0,192,0,-1--1--1,,1|(672,152)|
+///---\\\
+:L<%^E!@
+1:run6.vdfx
+1:run5.vdfx
+1:run4.vdfx
+1:runv3.vdfx
+4:Time
+5:Tiempo minimo de atencion
+9:run6
+19:100,0
+24:0
+25:90
+26:90
+23:0
+15:0,0,0,0,0,0
+27:0,
+34:0,
+42:0
+72:0
+73:0
+95:0
+96:0
+97:0
+77:0
+78:0
+102:1
+93:0
+94:0
+92:0
+91:0
+90:0
+87:0
+75:
+43:
+103:8,8,8,3,8
+105:0,0,0,0,0,0,0,0,0,0
+104:Vensim Sans|12||0-0-0|0-0-0|-1--1--1|0-0-255|192-192-192|-1--1--1
